@@ -13,14 +13,31 @@
 - tp_report: 기여도 리포트를 모은 최종 보고서
 
 ## 해커톤 후 개선
-- tools/contribution_score.py: 기여도 점수 계산 도구 (완료 2점 + 참석 1점, 기여도 = 내 점수 ÷ 팀 전체). 시연 때 모델이 직접 계산해 숫자가 틀리던 문제 해결. 테스트: `python -m pytest tests/`
+- tools/contribution_score.py: 기여도 점수 계산 도구 (완료 2점 + 참석 1점, 기여도 = 내 점수 ÷ 팀 전체). 시연 때 모델이 직접 계산해 숫자가 틀리던 문제 해결. 테스트: `python -m unittest discover tests`
 - agents/report_agent_addon.md: tp_report에 도구를 연결하는 추가 지시문
 - agents/plan_agent.md: research_ratio 0.4 고정, 강점 겹침·없음 규칙 추가
 - agents/supervisor.md: 원본 JSON 출력 방지, tp_report에 리포트 전달 규칙 추가
 
+## 실행 방법
+1. Orchestrate ADK 연결: `orchestrate env activate <환경 이름>` (API 키는 `.env.example`을 복사한 `.env`나 ADK 설정에만 둔다. 저장소에 올리지 않는다)
+2. 도구 등록: `orchestrate tools import -k python -f tools/<도구>.py -r requirements.txt`
+3. 에이전트: Orchestrate 화면에서 만들고 `agents/*.md`의 Description·Instructions를 그대로 붙여 넣는다. tp_supervisor의 Agents 탭에 협력 에이전트 5개를 연결
+4. 고칠 때마다 Create version(1.0.0 → 1.0.1 …) → Deploy 해야 Chat에 반영된다
+5. 시연: `final_demo_flow.txt`의 Demo 1~6을 tp_supervisor 새 대화에 차례로 붙여 넣는다. 기대 결과는 같은 파일 맨 아래 메모와 `answers.md`
+6. 테스트: `python -m unittest discover tests` (표준 라이브러리만 사용)
+
+## 알려진 한계 (11/27 시연 기준)
+- 같은 입력이라도 실행마다 출력이 조금씩 달라진다 (모델: GPT-OSS 120B). 숫자 계산은 도구에 맡겨야 안정적이다
+- tp_plan이 research_ratio를 매번 다르게 넣어 일정표가 달라졌다 → `agents/plan_agent.md`에 0.4 고정 규칙 추가
+- tp_report의 기여도 %를 모델이 직접 계산해 틀렸다 → `tools/contribution_score.py` 추가
+- 카톡 캡처(이미지 PDF)는 읽지 못할 수 있어 최종 시연에서 뺤다
+- `find_common_slots`, `backward_schedule` 도구 코드는 Bob 작업 폴더에서 바로 import해 아직 이 저장소에 없다 (명세와 정답은 `.bob/skills/teamplay-builder/SKILL.md`, `answers.md`)
+
 ## 폴더
 - data/ : 가상 팀원 4명(가은·나은·다은·라은) 자료, 과제 안내(course_guide.txt)
 - agents/ : 각 에이전트의 description·instructions (Orchestrate 화면에 그대로 붙여 넣기)
-- demo_inputs.txt : 데모 입력 문장
+- demo_inputs.txt : 해커톤 전 데모 입력 문장
+- final_demo_flow.txt : 최종 시연 입력(Demo 1~6, 그대로 복사해 쓰는 녹화용) / final_demo_inputs.txt : 아연 님 시연 입력
+- .bob/ : Bob용 프로젝트 규칙과 도구 제작 지침(SKILL.md)
 - answers.md : 테스트 정답표
 - tools/, tests/ : 해커톤 후 추가한 도구와 테스트

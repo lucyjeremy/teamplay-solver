@@ -5,3 +5,4 @@ __pycache__/
 venv/
 key.txt
 workspace_config.yaml
+demo_rec/
