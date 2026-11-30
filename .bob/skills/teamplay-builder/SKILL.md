@@ -5,10 +5,10 @@ description: "팀플 해결사" 해커톤 프로젝트의 Python 도구(find_com
 
 # teamplay-builder
 
-팀플을 돕는 watsonx Orchestrate 멀티 에이전트(총괄 tp_supervisor + topic_helper_1, tp_plan, tp_track, tp_message) 중 tp_plan이 쓸 Python 도구 2개를 만들고 등록한다. 사용자가 요청하면 `agents/*.md` 문구 그대로 에이전트도 만든다 (아래 "에이전트 만들기").
+팀플을 돕는 watsonx Orchestrate 멀티 에이전트(총괄 tp_supervisor + topic_helper_1, tp_plan, tp_track, kakao_nudge, tp_report) 중 tp_plan이 쓸 Python 도구 2개와 tp_report가 쓸 contribution_score를 만들고 등록한다. 사용자가 요청하면 `agents/*.md` 문구 그대로 에이전트도 만든다 (아래 "에이전트 만들기").
 
 ## 이름 규칙
-- 에이전트 이름: tp_supervisor, topic_helper_1, tp_plan, tp_track, tp_message. 이름은 각 `agents/*.md` 첫 줄에 적힌 것 그대로.
+- 에이전트 이름: tp_supervisor, topic_helper_1, tp_plan, tp_track, kakao_nudge, tp_report (kakao_nudge·tp_report는 아연 님이 화면에서 만들고 관리. 해커톤 전 이름 tp_message는 kakao_nudge로 바뀜). 이름은 각 `agents/*.md` 첫 줄에 적힌 것 그대로.
 - 도구 이름(find_common_slots, backward_schedule)은 그대로. 이미 우리가 등록한 도구를 고칠 때는 같은 명령으로 다시 import해서 덮어쓴다 (오류가 나면 `orchestrate tools import --help`로 확인하고, 그래도 안 되면 멈추고 알린다).
 
 ## 파일 위치
@@ -39,13 +39,15 @@ description: "팀플 해결사" 해커톤 프로젝트의 Python 도구(find_com
 ## 도구1: find_common_slots
 - 입력: availability (str), min_minutes (int, 기본 60), top_n (int, 기본 3)
 - availability는 두 형식을 모두 받는다: (1) `data/availability.json` 형식 JSON 문자열 (2) `data/availability.txt` 형식 글 ("가은: 월 13~18시, 화 10~12시" 한 줄에 한 명, "13:30~15시"처럼 분이 있어도 해석).
-- 요일별로 모든 팀원의 가능 시간이 겹치는 구간을 찾는다. min_minutes보다 짧으면 제외. 긴 순서, 같으면 월→금.
-- 출력(`-> dict`, 항상 이 모양): `{"slots": [{"요일", "시작", "끝", "분"}, ...], "table": str, "message": str}`
+- 후보: 요일마다 가능한 사람 집합이 같은 연속 구간을 하나로 본다. 가능 인원 2명 이상이고 min_minutes 이상인 구간만 후보.
+- 정렬 (1) 가능 인원이 많은 순 (전원 가능이 맨 앞) → (2) 같은 인원이면 길이가 긴 순 → (3) 그래도 같으면 월→금, 이른 시작 순. 위에서 top_n개.
+- 출력(`-> dict`, 항상 이 모양): `{"slots": [{"요일", "시작", "끝", "분", "인원", "빠지는 사람"}, ...], "table": str, "message": str}` ("빠지는 사람"은 이름 목록, 전원이면 [])
   - 정상: slots에 Top N, message는 빈 문자열
   - table: 주간 가능 시간표 마크다운 문자열. 첫 줄 `| 요일 | 10시 | 11시 | … |` (가장 이른 시작 시각부터 가장 늦은 끝 시각 직전까지 1시간 단위, "10시" = 10:00-11:00), 행은 월~금. 칸은 그 1시간을 통째로 가능한 인원 수 n으로 `🟩n`(전원) / `🟨n`(전원-1) / `⬜n`(그 외). 표 마지막 줄 다음에 빈 줄 하나(`\n\n`)를 두고 범례 `🟩 전원 가능 · 🟨 1명 빠짐 · ⬜ 2명 이상 빠짐`를 쓴다 (빈 줄이 없으면 화면에서 범례가 표의 한 줄로 들어가 첫 칸에 세로로 꺾여 보인다). 겹치는 구간이 없을 때도 table은 만든다. 해석할 수 없을 때만 빈 문자열.
-  - 겹치는 구간이 없음: slots는 [], message에 "모두 되는 시간이 없습니다. 가장 많은 인원(N명)이 되는 시간: …"
+  - 전원 가능한 구간이 없음: slots에는 정렬 규칙대로 인원이 적은 후보가 들어가고, message에 "모두 되는 시간이 없습니다. 가장 많은 인원(N명)이 되는 시간: …". 2명 이상 겹치는 구간도 없으면 slots는 [].
   - 해석할 수 없음: 예외를 내지 않고 slots는 [], message에 "가능 시간 형식을 확인해 주세요 (예: 가은: 월 13~18시)"
-- 정답 (두 형식 모두): 1위 수 18:00-20:00(120분), 2위 월 16:00-17:00(60분), 3위 목 20:00-21:00(60분).
+- 정답 (두 형식 모두): 1위 수 18:00-20:00(120분, 4명), 2위 월 16:00-17:00(60분, 4명), 3위 목 20:00-21:00(60분, 4명). (4위 금 14:00-15:00 4명, 5위 화 10:00-12:00 3명·빠지는 사람 다은)
+- 정답 (데모 4-1: 가은 월 13~15시, 나은 월 14~16시, 다은 월 17~18시): slots = [월 14:00-15:00, 60분, 2명, 빠지는 사람 다은], message는 "모두 되는 시간이 없습니다. 가장 많은 인원(2명)이 되는 시간: 월 14:00-15:00"
 - table 정답: `answers.md`의 "데모 1-0 주간 가능 시간표"와 칸마다 같아야 한다 (🟩는 월 16시, 수 18·19시, 목 20시, 금 14시 다섯 칸뿐).
 
 ## 도구2: backward_schedule
@@ -57,11 +59,18 @@ description: "팀플 해결사" 해커톤 프로젝트의 Python 도구(find_com
 - 정답 (2026-11-27 → 2026-12-10): 자료조사 11/27~12/1(5일), 발표 초안 12/2~12/4(3일), PPT 제작 12/5~12/8(4일), 발표 리허설 12/9(1일)
 - 정답 (같은 날짜, research_ratio=0.5): 자료조사 11/27~12/2(6일), 발표 초안 12/3~12/5(3일), PPT 제작 12/6~12/8(3일), 발표 리허설 12/9(1일)
 
+## 도구3: contribution_score (해커톤 후 추가, 완성됨)
+- 파일: `tools/contribution_score.py`, 테스트: `tests/test_contribution_score.py`
+- 입력: reports_json (str) — `[{"date", "members": [{"name", "result", "attendance"}]}]`
+- 점수: 완료 2점 + 참석 1점, 미제출 0점, "진행 중"은 세지 않음. 기여도(%) = 내 점수 ÷ 팀 전체 × 100. 마감 준수율 = 완료 ÷ (완료 + 미제출)
+- 출력(`-> dict`): `{"members": [...], "total_score": int, "table": str}`, 잘못된 JSON이면 `{"error": str}`
+- 정답: `answers.md`의 "데모 6 최종 보고서" (가은·나은·다은 30.8%, 라은 7.7%)
+
 ## 에이전트 만들기 (사용자가 요청할 때만)
 - 에이전트 하나당 New task 하나. 한 task에서 여러 에이전트를 만들지 않는다.
 - 이름, Description, Instructions는 해당 `agents/*.md`의 첫 줄 이름, `## Description` 아래, `## Instructions` 아래를 글자 그대로 쓴다. 줄이거나 다듬지 않는다.
 - 모델: `groq/openai/gpt-oss-120b`
-- 연결할 것: tp_plan은 도구 find_common_slots·backward_schedule / tp_track은 Knowledge에 `data/course_guide.txt` / tp_supervisor는 협력 에이전트 topic_helper_1, tp_plan, tp_track, tp_message (이 4개가 먼저 있어야 함) / topic_helper_1, tp_message는 연결 없음
+- 연결할 것: tp_plan은 도구 find_common_slots·backward_schedule / tp_track은 Knowledge에 `data/course_guide.txt` / tp_report는 도구 contribution_score / tp_supervisor는 협력 에이전트 topic_helper_1, tp_plan, tp_track, kakao_nudge, tp_report (이 5개가 먼저 있어야 함) / topic_helper_1, kakao_nudge는 연결 없음
 - 같은 이름이 이미 있으면 덮어쓰지 말고 멈춘 뒤 물어본다. import 명령이나 YAML 형식이 헷갈리면 `orchestrate agents import --help`로 확인한다.
 - 만든 뒤 `orchestrate agents list`로 확인하고, 화면 Draft Preview에서 `demo_inputs.txt`의 해당 데모로 시험해 보라고 사용자에게 알린다.
 
