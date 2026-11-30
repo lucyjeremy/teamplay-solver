@@ -15,7 +15,8 @@
 ## 해커톤 후 개선
 - tools/contribution_score.py: 기여도 점수 계산 도구 (완료 2점 + 참석 1점, 기여도 = 내 점수 ÷ 팀 전체). 시연 때 모델이 직접 계산해 숫자가 틀리던 문제 해결. 테스트: `python -m unittest discover tests`
 - agents/report_agent_addon.md: tp_report에 도구를 연결하는 추가 지시문
-- agents/plan_agent.md: research_ratio 0.4 고정, 강점 겹침·없음 규칙 추가
+- tools/backward_schedule.py: 결과에 완성된 일정표 table 추가 (모델이 날짜를 지어내지 않게)
+- agents/plan_agent.md: 일정표는 도구 table 그대로, research_ratio 0.4 고정, 강점 겹침·없음 규칙 추가
 - agents/supervisor.md: 원본 JSON 출력 방지, tp_report에 리포트 전달 규칙 추가
 
 ## 실행 방법
@@ -28,10 +29,9 @@
 
 ## 알려진 한계 (11/27 시연 기준)
 - 같은 입력이라도 실행마다 출력이 조금씩 달라진다 (모델: GPT-OSS 120B). 숫자 계산은 도구에 맡겨야 안정적이다
-- tp_plan이 research_ratio를 매번 다르게 넣어 일정표가 달라졌다 → `agents/plan_agent.md`에 0.4 고정 규칙 추가
+- 녹화본 일정표(자료조사 4일·리허설 2일 등)는 backward_schedule이 낼 수 없는 값이었다. 리허설은 항상 1일이므로 모델이 도구 결과를 옮기지 않고 직접 쓴 것 → 도구가 완성된 table을 돌려주고 지시문에서 "table을 그대로" 보여주게 수정 (시간표 문제를 고친 방식과 같음), research_ratio 0.4 고정
 - tp_report의 기여도 %를 모델이 직접 계산해 틀렸다 → `tools/contribution_score.py` 추가
 - 카톡 캡처(이미지 PDF)는 읽지 못할 수 있어 최종 시연에서 제외했다
-- `find_common_slots`, `backward_schedule` 도구 코드는 Bob 작업 폴더에서 바로 import해 아직 이 저장소에 없다 (명세와 정답은 `.bob/skills/teamplay-builder/SKILL.md`, `answers.md`)
 
 ## 폴더
 - data/ : 가상 팀원 4명(가은·나은·다은·라은) 자료, 과제 안내(course_guide.txt)
@@ -40,4 +40,5 @@
 - final_demo_flow.txt : 최종 시연 입력(Demo 1~6, 그대로 복사해 쓰는 녹화용) / final_demo_inputs.txt : 아연 님 시연 입력
 - .bob/ : Bob용 프로젝트 규칙과 도구 제작 지침(SKILL.md)
 - answers.md : 테스트 정답표
-- tools/, tests/ : 해커톤 후 추가한 도구와 테스트
+- tools/ : Orchestrate에 등록한 Python 도구 (find_common_slots, backward_schedule = Bob 제작·11/27 배포본 / contribution_score = 해커톤 후 추가)
+- tests/ : 도구 테스트 18개 (`python -m unittest discover tests`, ADK 없이도 실행됨)
