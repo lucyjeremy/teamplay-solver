@@ -30,7 +30,7 @@
 - 같은 입력이라도 실행마다 출력이 조금씩 달라진다 (모델: GPT-OSS 120B). 숫자 계산은 도구에 맡겨야 안정적이다
 - tp_plan이 research_ratio를 매번 다르게 넣어 일정표가 달라졌다 → `agents/plan_agent.md`에 0.4 고정 규칙 추가
 - tp_report의 기여도 %를 모델이 직접 계산해 틀렸다 → `tools/contribution_score.py` 추가
-- 카톡 캡처(이미지 PDF)는 읽지 못할 수 있어 최종 시연에서 뺤다
+- 카톡 캡처(이미지 PDF)는 읽지 못할 수 있어 최종 시연에서 제외했다
 - `find_common_slots`, `backward_schedule` 도구 코드는 Bob 작업 폴더에서 바로 import해 아직 이 저장소에 없다 (명세와 정답은 `.bob/skills/teamplay-builder/SKILL.md`, `answers.md`)
 
 ## 폴더
